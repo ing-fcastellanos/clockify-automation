@@ -14,7 +14,7 @@ from clockify_automation.auto_range import (
     NoRecentEntriesError,
     resolve_automatic_range,
 )
-from clockify_automation.clockify import ConflictError, Mode
+from clockify_automation.clockify import ClockifyApiError, ConflictError, Mode
 from clockify_automation.config import Settings, load_settings
 from clockify_automation.sync import Plan, RunReport, apply, plan
 
@@ -217,6 +217,9 @@ def _main(
     except ConflictError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         raise typer.Exit(code=2) from exc
+    except ClockifyApiError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise typer.Exit(code=3) from exc
 
     _print_outcome(report, total_hours)
 

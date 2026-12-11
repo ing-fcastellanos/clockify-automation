@@ -9,6 +9,7 @@ import pytest
 import respx
 
 from clockify_automation.allocator import Block
+from clockify_automation.clockify.client import ClockifyApiError
 from clockify_automation.clockify.sink import (
     ConflictError,
     apply_blocks,
@@ -283,3 +284,33 @@ def test_create_payload_has_correct_utc_and_required_fields() -> None:
         "projectId": PROJECT,
         "tagIds": [TAG],
     }
+
+
+@respx.mock
+def test_create_failure_reports_clockify_reason_and_partial_progress() -> None:
+    respx.get(_list_route()).mock(return_value=httpx.Response(200, json=[]))
+    respx.post(_create_route()).mock(
+        side_effect=[
+            httpx.Response(201, json={"id": "new-1"}),
+            httpx.Response(400, json={"message": "Time entry is locked", "code": 501}),
+        ]
+    )
+
+    blocks = [
+        _block("PROJ-1", date(2026, 4, 21), 9, 13),
+        _block("PROJ-2", date(2026, 4, 21), 13, 17, summary="Second"),
+    ]
+    with pytest.raises(ClockifyApiError) as excinfo:
+        apply_blocks(
+            _settings(),
+            blocks,
+            "error",
+            from_date=date(2026, 4, 21),
+            to_date=date(2026, 4, 21),
+        )
+
+    message = str(excinfo.value)
+    assert excinfo.value.status_code == 400
+    assert "Time entry is locked (code 501)" in message
+    assert "PROJ-2 — Second" in message
+    assert "1 of 2 entries were created" in message

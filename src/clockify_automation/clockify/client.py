@@ -16,6 +16,45 @@ _DEFAULT_PAGE_SIZE = 200
 _MAX_RETRIES = 4
 _BASE_BACKOFF_SECONDS = 0.5
 _MAX_BACKOFF_SECONDS = 30.0
+_MAX_ERROR_DETAIL_LEN = 500
+
+
+class ClockifyApiError(RuntimeError):
+    """Clockify rejected a request. Carries the reason Clockify gave, if any."""
+
+    def __init__(self, message: str, *, status_code: int, detail: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.detail = detail
+
+
+def _error_detail(response: httpx.Response) -> str:
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    if isinstance(body, dict) and body.get("message"):
+        detail = str(body["message"])
+        if body.get("code") is not None:
+            detail = f"{detail} (code {body['code']})"
+    else:
+        detail = response.text.strip() or "no response body"
+    if len(detail) > _MAX_ERROR_DETAIL_LEN:
+        detail = detail[:_MAX_ERROR_DETAIL_LEN] + "…"
+    return detail
+
+
+def _raise_for_status(response: httpx.Response) -> None:
+    if response.is_success:
+        return
+    detail = _error_detail(response)
+    request = response.request
+    raise ClockifyApiError(
+        f"Clockify {request.method} {request.url.path} failed with "
+        f"HTTP {response.status_code}: {detail}",
+        status_code=response.status_code,
+        detail=detail,
+    )
 
 
 def make_clockify_client(api_key: str, timeout: float = 30.0) -> httpx.Client:
@@ -70,7 +109,7 @@ def _request_with_retry(
 
 def resolve_user_id(client: httpx.Client) -> str:
     response = _request_with_retry(client, "GET", "/api/v1/user")
-    response.raise_for_status()
+    _raise_for_status(response)
     return cast(str, response.json()["id"])
 
 
@@ -96,7 +135,7 @@ def list_user_entries(
             f"/api/v1/workspaces/{workspace_id}/user/{user_id}/time-entries",
             params=params,
         )
-        response.raise_for_status()
+        _raise_for_status(response)
         entries = response.json()
         if not entries:
             return
@@ -112,7 +151,7 @@ def create_time_entry(
     response = _request_with_retry(
         client, "POST", f"/api/v1/workspaces/{workspace_id}/time-entries", json=payload
     )
-    response.raise_for_status()
+    _raise_for_status(response)
     return cast(dict[str, Any], response.json())
 
 
@@ -120,4 +159,4 @@ def delete_time_entry(client: httpx.Client, workspace_id: str, entry_id: str) ->
     response = _request_with_retry(
         client, "DELETE", f"/api/v1/workspaces/{workspace_id}/time-entries/{entry_id}"
     )
-    response.raise_for_status()
+    _raise_for_status(response)
