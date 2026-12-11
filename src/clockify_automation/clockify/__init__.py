@@ -1,3 +1,4 @@
+from clockify_automation.clockify.client import ClockifyApiError
 from clockify_automation.clockify.sink import (
     ConflictError,
     Mode,
@@ -9,6 +10,7 @@ from clockify_automation.clockify.sink import (
 )
 
 __all__ = [
+    "ClockifyApiError",
     "ConflictError",
     "Mode",
     "SinkReport",
