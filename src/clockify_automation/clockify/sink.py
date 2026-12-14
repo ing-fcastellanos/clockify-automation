@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from clockify_automation.allocator import Block
 from clockify_automation.clockify.client import (
+    ClockifyApiError,
     create_time_entry,
     delete_time_entry,
     list_user_entries,
@@ -153,6 +154,18 @@ def apply_blocks(
 def _create_all(client: Any, settings: Settings, payloads: list[dict[str, Any]]) -> SinkReport:
     created: list[dict[str, Any]] = []
     for payload in payloads:
-        result = create_time_entry(client, settings.clockify_workspace_id, payload)
+        try:
+            result = create_time_entry(client, settings.clockify_workspace_id, payload)
+        except ClockifyApiError as exc:
+            raise ClockifyApiError(
+                f"{exc}\n"
+                f"Rejected entry: {payload['start']} → {payload['end']} "
+                f"{payload['description']!r}\n"
+                f"{len(created)} of {len(payloads)} entries were created before the failure "
+                f"and remain in Clockify. After fixing the cause, re-run the same range with "
+                f"--force to replace them.",
+                status_code=exc.status_code,
+                detail=exc.detail,
+            ) from exc
         created.append(result)
     return SinkReport(created=created, deleted=[], skipped_days=[], planned=payloads)

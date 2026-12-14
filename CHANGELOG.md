@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Blocks within a day are no longer laid out alphabetically by ticket key. Their
+  order is shuffled per day (seeded by the date, so `--dry-run` matches the real
+  run) and never repeats the previous day's order, so long-running tickets do not
+  produce identical-looking days. Hours per ticket are unchanged.
+
+### Fixed
+
+- A request rejected by Clockify no longer ends in a bare traceback. The CLI now
+  prints the reason Clockify returned, the entry that was rejected, and how many
+  entries were already created, then exits with code 3.
+
 ## [0.2.0] - 2026-10-13
 
 ### Added

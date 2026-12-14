@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+import random
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -63,13 +64,38 @@ def _allocations_for_n(n: int) -> list[int]:
     return [base + 1] * remainder + [base] * (n - remainder)
 
 
+def _shuffled_for_day(
+    slots: list[tuple[Ticket, int]],
+    day: date,
+    previous_order: Sequence[str],
+) -> list[tuple[Ticket, int]]:
+    """Order a day's slots pseudo-randomly so consecutive days don't look alike.
+
+    Seeded by the date, so the same day always gets the same order: a dry run
+    previews exactly what a later real run writes.
+    """
+    shuffled = list(slots)
+    random.Random(day.isoformat()).shuffle(shuffled)
+    if len(shuffled) > 1 and [t.key for t, _ in shuffled] == list(previous_order):
+        shuffled = shuffled[1:] + shuffled[:1]
+    return shuffled
+
+
 def allocate_day(
     active_tickets: list[Ticket],
     day: date,
     tz: ZoneInfo,
     day_start: time = DEFAULT_DAY_START,
     day_end: time = DEFAULT_DAY_END,
+    previous_order: Sequence[str] = (),
 ) -> tuple[list[Block], list[str]]:
+    """Split the work day across the active tickets.
+
+    Which tickets are used and how many hours each gets is decided
+    alphabetically by key; only the position of each block within the day is
+    shuffled. ``previous_order`` is the ticket-key order of the previous
+    allocated day, which this day is guaranteed not to repeat.
+    """
     if not active_tickets:
         return [], []
 
@@ -82,10 +108,11 @@ def allocate_day(
         skipped = []
 
     hours_per = _allocations_for_n(len(used))
+    slots = _shuffled_for_day(list(zip(used, hours_per, strict=True)), day, previous_order)
 
     blocks: list[Block] = []
     cursor = datetime.combine(day, day_start, tzinfo=tz)
-    for ticket, hours in zip(used, hours_per, strict=True):
+    for ticket, hours in slots:
         end = cursor + timedelta(hours=hours)
         blocks.append(
             Block(
@@ -119,13 +146,17 @@ def allocate(
     blocks: list[Block] = []
     empty: list[date] = []
     skipped: dict[date, list[str]] = {}
+    previous_order: list[str] = []
 
     for d in days:
         tickets = day_to_tickets.get(d, [])
         if not tickets:
             empty.append(d)
             continue
-        day_blocks, day_skipped = allocate_day(tickets, d, tz, day_start, day_end)
+        day_blocks, day_skipped = allocate_day(
+            tickets, d, tz, day_start, day_end, previous_order=previous_order
+        )
+        previous_order = [b.ticket_key for b in day_blocks]
         blocks.extend(day_blocks)
         if day_skipped:
             skipped[d] = day_skipped

@@ -80,17 +80,17 @@ For each day with allocations the allocator SHALL emit time-block records `(tick
 #### Scenario: 4 equal blocks of 2 hours
 
 - **WHEN** a day allocates 2h each to [A-1, A-2, B-1, C-1]
-- **THEN** the blocks are A-1 09:00–11:00, A-2 11:00–13:00, B-1 13:00–15:00, C-1 15:00–17:00 local time
+- **THEN** the four blocks occupy 09:00–11:00, 11:00–13:00, 13:00–15:00 and 15:00–17:00 local time, one ticket each, in that day's shuffled order
 - **AND** there are no gaps between blocks
 
 #### Scenario: Uneven allocation [3, 3, 2]
 
 - **WHEN** a day allocates [3, 3, 2] to [A-1, B-1, C-1]
-- **THEN** the blocks are A-1 09:00–12:00, B-1 12:00–15:00, C-1 15:00–17:00 local time
+- **THEN** A-1 and B-1 each get a 3-hour block and C-1 a 2-hour block, chained from 09:00 to 17:00 local time in that day's shuffled order
 
 ### Requirement: Determinism across runs with the same input
 
-Given identical inputs (range, holidays, day-to-tickets map, configuration), the allocator SHALL produce identical output. The ordering of blocks within a day SHALL always be alphabetical by issue key, and the assignment of the "+1 hour" extras SHALL always favor the alphabetically-earliest tickets.
+Given identical inputs (range, holidays, day-to-tickets map, configuration), the allocator SHALL produce identical output. The assignment of the "+1 hour" extras SHALL always favor the alphabetically-earliest tickets. The ordering of blocks within a day SHALL be a pseudo-random permutation seeded by that day's date, so that days sharing the same tickets do not look like copies of each other while a dry run still previews exactly what a real run writes. A day SHALL NOT repeat the block ordering of the previous allocated day when it has more than one ticket.
 
 #### Scenario: Same input run twice
 
