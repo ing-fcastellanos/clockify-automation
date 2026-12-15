@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### Changed
 
 - Blocks within a day are no longer laid out alphabetically by ticket key. Their
@@ -57,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Idempotent sync via project + tag + description matching for conflict detection.
 - Configuration via `.env` (see `.env.example`) using `pydantic-settings`.
 
-[Unreleased]: https://github.com/ing-fcastellanos/clockify-automation/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ing-fcastellanos/clockify-automation/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ing-fcastellanos/clockify-automation/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ing-fcastellanos/clockify-automation/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ing-fcastellanos/clockify-automation/releases/tag/v0.1.0
