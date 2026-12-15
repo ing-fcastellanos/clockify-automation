@@ -39,6 +39,12 @@ def test_format_description_no_summary() -> None:
     assert format_description("PROJ-123", "") == "PROJ-123"
 
 
+def test_format_description_replaces_angle_brackets_clockify_rejects() -> None:
+    description = format_description("LINCS-48", "publish usdm.raw.<sourceId> -> ack")
+    assert description == "LINCS-48 — publish usdm.raw.\u2039sourceId\u203a -\u203a ack"
+    assert "<" not in description and ">" not in description
+
+
 def test_format_description_truncates_long_summary() -> None:
     long_summary = "x" * 1000
     out = format_description("PROJ-1", long_summary)
