@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Ticket summaries containing `<` or `>` no longer make Clockify reject the entry
+  with HTTP 400. Those characters are written as `‹` and `›` in the description.
 - A request rejected by Clockify no longer ends in a bare traceback. The CLI now
   prints the reason Clockify returned, the entry that was rejected, and how many
   entries were already created, then exits with code 3.

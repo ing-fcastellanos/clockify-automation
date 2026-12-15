@@ -20,6 +20,9 @@ from clockify_automation.config import Settings
 Mode = Literal["error", "force", "skip", "dry_run"]
 
 _MAX_DESCRIPTION_LEN = 500
+# Clockify rejects descriptions containing "<" or ">" with HTTP 400 (code 501),
+# so swap them for the look-alike single guillemets U+2039 and U+203A.
+_FORBIDDEN_CHARS = str.maketrans({"<": "\u2039", ">": "\u203a"})
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,7 @@ class ConflictError(RuntimeError):
 def format_description(ticket_key: str, summary: str | None) -> str:
     if not summary:
         return ticket_key
+    summary = summary.translate(_FORBIDDEN_CHARS)
     full = f"{ticket_key} — {summary}"
     if len(full) <= _MAX_DESCRIPTION_LEN:
         return full
